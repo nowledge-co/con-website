@@ -128,6 +128,7 @@ const STATIC_ENTRIES = [
   'LICENSE',
   'docs-ask.js',
   'docs-command.js',
+  'docs-copy.js',
   'og-image',
   'styles.css',
 ];
@@ -1000,6 +1001,7 @@ ${renderAskAiPanel()}
 </main>
 <script src="/docs-command.js" defer></script>
 <script src="/docs-ask.js" defer></script>
+${repoPath === 'docs/mobile-access.md' ? '<script src="/docs-copy.js" defer></script>' : ''}
 </body>
 </html>`;
 }
