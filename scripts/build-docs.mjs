@@ -985,6 +985,12 @@ ${renderCommandPalette()}
 ${renderAskAiPanel()}
 <main class="${mainClass}">
   ${isChangelogPage ? renderChangelogSidebar(toc) : `
+    ${repoPath === 'docs/mobile-access.md' ? `
+      <details class="pairing-guide-nav">
+        <summary>Browse documentation</summary>
+        <nav aria-label="Documentation navigation">${renderDocNav(repoPath)}</nav>
+      </details>
+    ` : ''}
     <aside class="static-docs-sidebar" aria-label="Documentation navigation">
       ${renderDocNav(repoPath)}
     </aside>

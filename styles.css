@@ -1416,6 +1416,8 @@ body {
     grid-template-columns: 250px minmax(0, 1fr);
   }
 }
+.pairing-guide-nav { display: none; }
+
 .static-docs-layout {
   box-sizing: border-box;
   width: min(1280px, 100%);
@@ -4205,6 +4207,25 @@ footer.site-foot {
     position: static;
     max-height: none;
     overflow: visible;
+  }
+  .pairing-guide-nav {
+    display: block;
+    margin-bottom: 18px;
+  }
+  .pairing-guide-nav + .static-docs-sidebar { display: none; }
+  .pairing-guide-nav summary {
+    width: fit-content;
+    padding: 12px 6px;
+    min-height: 44px;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .pairing-guide-nav summary:focus-visible { outline: 2px solid #ffc798; }
+  .pairing-guide-nav nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 18px;
+    padding-top: 8px;
   }
   .static-docs-sidebar {
     display: grid;
