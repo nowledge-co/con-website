@@ -36,6 +36,9 @@ function isAgentContributor(login) {
 
 function detectOS() {
   if (typeof navigator === 'undefined') return 'macOS';
+  if (/android/i.test(navigator.userAgent)) return 'Android';
+  if (/iPhone|iPad|iPod/i.test(navigator.userAgent)
+    || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return 'iOS';
   const p = (navigator.userAgentData?.platform || navigator.platform || navigator.userAgent || '').toLowerCase();
   if (p.includes('mac')) return 'macOS';
   if (p.includes('win')) return 'Windows';
@@ -220,6 +223,7 @@ const Page = ({ tweaks }) => {
             <div className="foot-col">
               <div className="foot-col-label">Product</div>
               <a href={`https://github.com/${REPO}/releases/latest`} target="_blank" rel="noreferrer">Download</a>
+              <a href="/docs/mobile-access/">Mobile access</a>
               <a href="/docs/">Docs</a>
               <a href="/changelog/">Changelog</a>
               <a href={`https://github.com/${REPO}/issues`} target="_blank" rel="noreferrer">Roadmap</a>
@@ -261,6 +265,29 @@ const Page = ({ tweaks }) => {
 // ---------- Install card ----------
 const InstallCard = ({ osTab, setOsTab }) => {
   const [copied, setCopied] = React.useState(false);
+  if (osTab === 'Android' || osTab === 'iOS') {
+    const android = osTab === 'Android';
+    return (
+      <div className="install-card">
+        <div className="install-card-head">
+          <span className="label">Mobile access</span>
+          <span className="install-head-right">{android ? 'Android 9+' : 'iPhone & iPad'}</span>
+        </div>
+        <p className="install-mobile-copy">{android
+          ? 'Share your desktop pairing link with con to open a running terminal on your phone.'
+          : 'Scan the invitation from con on your computer to open your running terminals in Safari.'}</p>
+        <div className="install-cta-row">
+          {android ? <>
+            <a className="cta-primary" href="/download/android">Download Android APK</a>
+            <a className="cta-secondary" href="/docs/mobile-access/">Pair a device</a>
+          </> : <>
+            <a className="cta-primary" href="/docs/mobile-access/">Pair with Safari</a>
+            <a className="cta-secondary" href="/docs/install/">Desktop installers</a>
+          </>}
+        </div>
+      </div>
+    );
+  }
   const cmd = INSTALL_CMDS[osTab];
   const status = OS_STATUS[osTab];
   const copy = async () => {
