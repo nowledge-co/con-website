@@ -11,8 +11,7 @@
   "headers": [
     {
       "source": "/(.*).md",
-      "rewrites": [{ "source": "/download/android", "destination": "/api/android-download" }],
-  "headers": [
+      "headers": [
         {
           "key": "Content-Type",
           "value": "text/markdown; charset=utf-8"
@@ -25,8 +24,7 @@
     },
     {
       "source": "/llms.txt",
-      "rewrites": [{ "source": "/download/android", "destination": "/api/android-download" }],
-  "headers": [
+      "headers": [
         {
           "key": "Content-Type",
           "value": "text/plain; charset=utf-8"
@@ -35,8 +33,7 @@
     },
     {
       "source": "/llms-full.txt",
-      "rewrites": [{ "source": "/download/android", "destination": "/api/android-download" }],
-  "headers": [
+      "headers": [
         {
           "key": "Content-Type",
           "value": "text/plain; charset=utf-8"
