@@ -341,6 +341,17 @@ const InstallCard = ({ osTab, setOsTab }) => {
         </a>
         <a className="cta-secondary" href="#terminal">See the terminal</a>
       </div>
+      <a className="install-pair" href="/docs/mobile-access/">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+          <rect x="6.5" y="2.5" width="11" height="19" rx="3" />
+          <path d="M10.5 18.5h3" />
+        </svg>
+        <span>
+          <strong>Pair a phone or tablet</strong>
+          <span>Check live terminals away from your desk. Pair with control to type from your phone.</span>
+        </span>
+        <span className="install-pair-arrow" aria-hidden="true">→</span>
+      </a>
     </div>
   );
 };
