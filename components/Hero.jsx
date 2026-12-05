@@ -275,14 +275,14 @@ const InstallCard = ({ osTab, setOsTab }) => {
         </div>
         <p className="install-mobile-copy">{android
           ? 'Share your desktop pairing link with con to open a running terminal on your phone.'
-          : 'Scan the invitation from con on your computer to open your running terminals in Safari.'}</p>
+          : 'Scan the QR code in con on your computer to open your terminals in Safari. For the native app, check TestFlight for available builds.'}</p>
         <div className="install-cta-row">
           {android ? <>
             <a className="cta-primary" href="/download/android">Download Android APK</a>
             <a className="cta-secondary" href="/docs/mobile-access/">Pair a device</a>
           </> : <>
             <a className="cta-primary" href="/docs/mobile-access/">Pair with Safari</a>
-            <a className="cta-secondary" href="/docs/install/">Desktop installers</a>
+            <a className="cta-secondary" href="https://testflight.apple.com/join/am1WZ2dx">TestFlight beta</a>
           </>}
         </div>
       </div>
