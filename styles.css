@@ -595,6 +595,34 @@ body {
   color: #e8e2dc;
   font-size: 12.5px;
 }
+.docs-copy-block {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  margin: 0 0 1.2em;
+  padding-right: 5px;
+  border-radius: 10px;
+  background: rgba(0,0,0,0.35);
+}
+.static-docs-page .docs-md .docs-copy-block pre,
+.static-docs-page .docs-md .docs-copy-block code { background: transparent; }
+.docs-md .docs-copy-block pre { margin: 0; min-width: 0; }
+.docs-copy-block .language-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.docs-copy-button {
+  align-self: start;
+  min-height: 44px;
+  min-width: 60px;
+  margin: 2px 0;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 7px;
+  font: 500 12px/1 'Geist', sans-serif;
+  color: #e8e2dc;
+  background: transparent;
+  cursor: pointer;
+}
+.docs-copy-button:hover, .docs-copy-button:focus-visible { background: rgba(255,255,255,0.08); }
+.docs-copy-button:focus-visible { outline: 2px solid #ffc798; outline-offset: -2px; }
 .docs-md ul, .docs-md ol { padding-left: 1.3em; margin: 0 0 1.1em; }
 .docs-md li { margin: 0.3em 0; }
 .docs-md img { max-width: 100%; height: auto; border-radius: 8px; margin: 0.6em 0; }
