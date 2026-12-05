@@ -7,10 +7,12 @@
       "maxDuration": 60
     }
   },
+  "rewrites": [{ "source": "/download/android", "destination": "/api/android-download" }],
   "headers": [
     {
       "source": "/(.*).md",
-      "headers": [
+      "rewrites": [{ "source": "/download/android", "destination": "/api/android-download" }],
+  "headers": [
         {
           "key": "Content-Type",
           "value": "text/markdown; charset=utf-8"
@@ -23,7 +25,8 @@
     },
     {
       "source": "/llms.txt",
-      "headers": [
+      "rewrites": [{ "source": "/download/android", "destination": "/api/android-download" }],
+  "headers": [
         {
           "key": "Content-Type",
           "value": "text/plain; charset=utf-8"
@@ -32,7 +35,8 @@
     },
     {
       "source": "/llms-full.txt",
-      "headers": [
+      "rewrites": [{ "source": "/download/android", "destination": "/api/android-download" }],
+  "headers": [
         {
           "key": "Content-Type",
           "value": "text/plain; charset=utf-8"
