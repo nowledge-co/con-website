@@ -275,16 +275,17 @@ const InstallCard = ({ osTab, setOsTab }) => {
         </div>
         <p className="install-mobile-copy">{android
           ? 'Share your desktop pairing link with con to open a running terminal on your phone.'
-          : 'Scan the QR code in con on your computer to open your terminals in Safari. For the native app, check TestFlight for available builds.'}</p>
+          : 'In con on your computer, choose the phone icon at the top right to set up pairing. Then scan the QR code with your camera and open it in Safari.'}</p>
         <div className="install-cta-row">
           {android ? <>
             <a className="cta-primary" href="/download/android">Download Android APK</a>
             <a className="cta-secondary" href="/docs/mobile-access/">Pair a device</a>
           </> : <>
-            <a className="cta-primary" href="/docs/mobile-access/">Pair with Safari</a>
-            <a className="cta-secondary" href="https://testflight.apple.com/join/am1WZ2dx">TestFlight beta</a>
+            <a className="cta-primary" href="/docs/mobile-access/">Safari pairing guide</a>
+            <a className="cta-secondary" href="https://testflight.apple.com/join/am1WZ2dx" aria-describedby="ios-beta-availability">TestFlight beta</a>
           </>}
         </div>
+        {!android && <p id="ios-beta-availability" className="install-beta-note">If TestFlight has no build available, you can still pair in Safari.</p>}
       </div>
     );
   }
