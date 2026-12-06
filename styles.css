@@ -4653,3 +4653,27 @@ footer.site-foot {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* The companion shares the desktop demo's terminal surface and type. */
+.phone-tray {margin-left:6px}
+.demo-workspace {position:relative}
+.demo-phone {position:absolute;z-index:3;right:12px;bottom:-16px;width:clamp(200px,21%,246px);height:clamp(285px,76%,378px);display:flex;flex-direction:column;box-sizing:border-box;padding:4px 5px 13px;border:3px solid #454641;border-radius:26px;background:#242522;color:#cecdc3;text-align:left;box-shadow:0 0 0 1px #75756e,0 12px 30px #0006}
+.demo-phone::after {content:"";position:absolute;bottom:5px;left:50%;transform:translateX(-50%);width:44px;height:3px;border-radius:4px;background:#747570}
+.demo-phone-head {flex:none;height:30px;display:flex;align-items:center;gap:6px;padding:0 7px;font-size:12px}
+.demo-phone-head strong {overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:550}
+.demo-phone-head img,.demo-phone-head svg {width:15px;height:15px}
+.demo-phone-head button {margin-left:auto;flex:none;display:grid;place-items:center;width:30px;height:30px;border:0;color:#b9b9af;background:transparent;cursor:pointer}
+.demo-phone-screen {min-height:0;flex:1;overflow:auto;border-radius:12px;background:#100f0f;display:flex;flex-direction:column;font:12px/1.4 'Ioskeley Mono',monospace}
+.demo-phone-screen > .tui {min-height:100%;height:auto}
+.demo-phone-screen .ts {flex:none;overflow:auto}
+@media(max-width:760px){.demo-phone {position:relative;right:auto;bottom:auto;width:min(235px,90%);height:300px;margin:-30px 8px 0 auto}}
+@media(min-width:1000px){
+  .demo-workspace.with-phone {display:grid;grid-template-columns:minmax(0,1fr) clamp(195px,20%,234px);gap:12px;align-items:center}
+  .with-phone .demo-phone {position:relative;right:auto;bottom:auto;width:100%;height:350px}
+}
+.demo-phone-screen > .tui {flex:none;min-height:max-content}
+.demo-phone-screen .cc-thread,.demo-phone-screen .cx-thread {flex:1 0 auto;min-height:max-content}
+@media(max-width:760px){
+  .with-phone .cols-3 .pane {overflow:auto}
+  .with-phone .cols-3 .tui {flex:none;min-height:max-content}
+}
