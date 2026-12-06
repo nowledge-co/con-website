@@ -4664,14 +4664,13 @@ footer.site-foot {
 .demo-phone-head img,.demo-phone-head svg {width:15px;height:15px}
 .demo-phone-head button {margin-left:auto;flex:none;display:grid;place-items:center;width:30px;height:30px;border:0;color:#b9b9af;background:transparent;cursor:pointer}
 .demo-phone-screen {min-height:0;flex:1;overflow:auto;border-radius:12px;background:#100f0f;display:flex;flex-direction:column;font:12px/1.4 'Ioskeley Mono',monospace}
-.demo-phone-screen > .tui {min-height:100%;height:auto}
+.demo-phone-screen > .tui {flex:1 0 auto;min-height:100%;height:auto}
 .demo-phone-screen .ts {flex:none;overflow:auto}
 @media(max-width:760px){.demo-phone {position:relative;right:auto;bottom:auto;width:min(235px,90%);height:300px;margin:-30px 8px 0 auto}}
 @media(min-width:1000px){
   .demo-workspace.with-phone {display:grid;grid-template-columns:minmax(0,1fr) clamp(195px,20%,234px);gap:12px;align-items:center}
   .with-phone .demo-phone {position:relative;right:auto;bottom:auto;width:100%;height:350px}
 }
-.demo-phone-screen > .tui {flex:none;min-height:max-content}
 .demo-phone-screen .cc-thread,.demo-phone-screen .cx-thread {flex:1 0 auto;min-height:max-content}
 @media(max-width:760px){
   .with-phone .cols-3 .pane {overflow:auto}
