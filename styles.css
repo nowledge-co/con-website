@@ -4668,7 +4668,7 @@ footer.site-foot {
 .demo-phone-screen .ts {flex:none;overflow:auto}
 @media(max-width:760px){.demo-phone {position:relative;right:auto;bottom:auto;width:min(235px,90%);height:300px;margin:-30px 8px 0 auto}}
 @media(min-width:1000px){
-  .demo-workspace.with-phone {display:grid;grid-template-columns:minmax(0,1fr) clamp(195px,20%,234px);gap:12px;align-items:center}
+  .demo-workspace.with-phone {display:grid;grid-template-columns:minmax(0,1fr) clamp(220px,23%,270px);gap:12px;align-items:center}
   .with-phone .demo-phone {position:relative;right:auto;bottom:auto;width:100%;height:350px}
 }
 .demo-phone-screen .cc-thread,.demo-phone-screen .cx-thread {flex:1 0 auto;min-height:max-content}
@@ -4679,3 +4679,15 @@ footer.site-foot {
 
 /* Fit more terminal columns inside the handset, preserving its header and hit targets. */
 .demo-phone-screen > :is(.tui, .ts) { zoom: .82; }
+
+/* A passive handset mirror has no desktop shortcut or editable composer. */
+.demo-phone-screen .cx-interrupt,
+.demo-phone-screen .cx-keys,
+.demo-phone-screen .cx-ph,
+.demo-phone-screen .cx-ver {display:none}
+.demo-phone-screen .cx-banner {padding:12px 11px 0}
+.demo-phone-screen .cx-thread {padding:14px 11px 10px;gap:12px}
+.demo-phone-screen .cx-cwd {margin-left:0}
+.demo-phone-screen .cx-composer {min-height:22px;padding:3px 11px}
+.demo-phone-screen .cx-foot {padding:4px 11px 8px}
+.demo-phone-screen .cx-dir {display:none}

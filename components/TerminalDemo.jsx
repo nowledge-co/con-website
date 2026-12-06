@@ -1422,7 +1422,7 @@ const CodexSurface = ({ scene = 'release' }) => {
       <div className="cx-thread">
         <div className="cx-user"><span className="cx-gt">&gt;</span><span>{story.prompt}</span></div>
         <div className="cx-work">
-          <div className="cx-status"><span className="cx-pulse" aria-hidden="true" />Working ({seconds}s · <b>esc</b> to interrupt)</div>
+          <div className="cx-status"><span className="cx-pulse" aria-hidden="true" /><span>Working ({seconds}s<span className="cx-interrupt"> · <b>esc</b> to interrupt</span>)</span></div>
           <div className="cx-task"><span className="cx-elbow">└</span>{story.task}</div>
         </div>
       </div>
