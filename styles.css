@@ -4677,3 +4677,6 @@ footer.site-foot {
   .with-phone .cols-3 .pane {overflow:auto}
   .with-phone .cols-3 .tui {flex:none;min-height:max-content}
 }
+
+/* Fit more terminal columns inside the handset, preserving its header and hit targets. */
+.demo-phone-screen > :is(.tui, .ts) { zoom: .82; }
