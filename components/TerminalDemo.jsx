@@ -131,6 +131,8 @@ const TerminalDemo = ({ tweaks }) => {
   ]);
   const [activeTab, setActiveTab] = React.useState('harbor');
   const [tabLayout, setTabLayout] = React.useState('quiet');
+  const [phoneOpen, setPhoneOpen] = React.useState(false);
+  const mainRef = React.useRef(null);
   const quiet = tabLayout === 'quiet';
   const verticalTabs = tabLayout === 'vertical' || tabLayout === 'compact';
   const compactTabs = tabLayout === 'compact';
@@ -376,8 +378,8 @@ const TerminalDemo = ({ tweaks }) => {
   };
   return (
     <div className="demo-stage">
-    <div className="layout-switch" role="radiogroup" aria-label="Tab layout">
-      <div className="layout-tray">
+    <div className="layout-switch">
+      <div className="layout-tray" role="radiogroup" aria-label="Tab layout">
         {[
           ['quiet', 'Single pane', <QuietLayoutGlyph key="q" />, false],
           ['horizontal', 'Horizontal tabs', <HorizontalLayoutGlyph key="h" />, false],
@@ -398,7 +400,17 @@ const TerminalDemo = ({ tweaks }) => {
           </button>
         ))}
       </div>
+      <div className="layout-tray phone-tray"><button type="button" title="Phone preview" aria-label="Phone preview" aria-expanded={phoneOpen} aria-controls="demo-phone" className={phoneOpen ? 'on' : ''} onClick={() => {
+        if (!phoneOpen && quiet && tabs.some(tab => tab.id === 'release')) {
+          selectTab('release');
+          setTabLayout(prefersPhoneDemo() ? 'horizontal' : 'compact');
+          setShowSidebar(false);
+          setShowAgent(false);
+        }
+        setPhoneOpen(open => !open);
+      }}><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><rect x="5.2" y="1.8" width="9.6" height="16.4" rx="2.4"/><path d="M8.4 15.8h3.2"/></svg></button></div>
     </div>
+    <div className={phoneOpen ? "demo-workspace with-phone" : "demo-workspace"}>
     <div className="con-window-motion">
     <div className={`con-window${verticalTabs ? ' vtabs' : ''}`}>
       {/* Title bar */}
@@ -524,7 +536,11 @@ const TerminalDemo = ({ tweaks }) => {
             setQuery={setSearchQuery}
           />
         )}
-        <div className="con-main">
+        <div className="con-main" ref={mainRef} onClickCapture={e => {
+          if (!phoneOpen) return;
+          const pane = e.target.closest('.pane');
+          if (pane) setFocusedPane(Array.from(pane.parentElement.children).indexOf(pane));
+        }}>
           {quiet ? (
             <div className="quiet-shell">
               <pre className="ts quiet-term"><PromptBlock draft="" focused /></pre>
@@ -545,7 +561,7 @@ const TerminalDemo = ({ tweaks }) => {
                 onPaste={(e) => handlePanePaste(0, e)}
               />
             ) : activeSurface.layout === 'agents' ? (
-              <AgentWorkspace />
+              <AgentWorkspace focused={phoneOpen ? focusedPane : 1} />
             ) : activeSurface.layout === 'fleet' ? (
               <FleetWorkspace
                 focused={focusedPane === 2}
@@ -675,8 +691,45 @@ const TerminalDemo = ({ tweaks }) => {
       )}
     </div>
     </div>
+    {phoneOpen && <PhonePreview mainRef={mainRef} tab={activeSurface} index={focusedPane} quiet={quiet} onClose={() => {
+      setPhoneOpen(false);
+      document.querySelector('.phone-tray button')?.focus();
+    }} />}
+    </div>
     </div>
   );
+};
+
+// Mirror only the visible terminal. Keep its original timer, input and focus on desktop.
+const PhonePreview = ({ mainRef, tab, index, quiet, onClose }) => {
+  const screen = React.useRef(null);
+  const [title, setTitle] = React.useState(tab.title);
+  React.useLayoutEffect(() => {
+    const main = mainRef.current;
+    const target = screen.current;
+    if (!main || !target) return;
+    let source;
+    const update = (changes = []) => {
+      const panes = main.querySelectorAll('.pane-grid > .pane');
+      const pane = quiet ? main.querySelector('.quiet-shell') : panes[index] || panes[0];
+      const content = pane?.querySelector('.tui, .ts');
+      if (source === content && changes.length && !changes.some(change => content?.contains(change.target))) return;
+      source = content;
+      setTitle(pane?.querySelector('.pane-head')?.textContent.split('|')[0].trim() || tab.title);
+      if (content) target.replaceChildren(content.cloneNode(true));
+      else target.textContent = 'Select a terminal pane on the desktop.';
+    };
+    update();
+    const observer = new MutationObserver(update);
+    const grid = main.querySelector('.pane-grid, .quiet-shell');
+    if (grid) observer.observe(grid, { childList: true, characterData: true, subtree: true });
+    return () => observer.disconnect();
+  }, [mainRef, tab, index, quiet]);
+  return <aside className="demo-phone" id="demo-phone" aria-label="Mobile terminal preview">
+    <div className="demo-phone-head"><TabGlyph icon={tab.layout === 'agents' ? ['codex', 'claude', 'opencode'][index] || tab.icon : tab.icon}/><strong>{title}</strong>
+      <button type="button" aria-label="Close phone preview" onClick={onClose}><CloseGlyph/></button></div>
+    <div className="demo-phone-screen" ref={screen}/>
+  </aside>;
 };
 
 const QuietLayoutGlyph = () => (
@@ -1287,17 +1340,17 @@ const CodexEditorWorkspace = ({ editorFocused, onCodexFocus, onEditorFocus }) =>
   </>
 );
 
-const AgentWorkspace = () => (
+const AgentWorkspace = ({ focused }) => (
   <>
-    <div className="pane">
+    <div className={`pane${focused === 0 ? ' focused' : ''}`}>
       <PaneHead title="Draft the 1.4 note | harbor" icon="codex" />
       <CodexSurface scene="release" />
     </div>
-    <div className="pane focused">
+    <div className={`pane${focused === 1 ? ' focused' : ''}`}>
       <PaneHead title="Compare the voice | harbor" icon="claude" />
       <ClaudeSurface />
     </div>
-    <div className="pane">
+    <div className={`pane${focused === 2 ? ' focused' : ''}`}>
       <PaneHead title="Write the upgrade | harbor" icon="opencode" />
       <OpenCodeSurface />
     </div>
