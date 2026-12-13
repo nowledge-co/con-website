@@ -36,6 +36,14 @@ async function main() {
   assert(manifest.version === 1, 'assets/docs-manifest.json must have version 1', errors);
   assert(Array.isArray(manifest.groups) && manifest.groups.length > 0, 'docs manifest must contain groups', errors);
 
+  const contributors = JSON.parse(await readText(assetPathForUrl('/assets/contributors.json')));
+  assert(contributors.length > 0, 'Missing contributor list', errors);
+  for (const person of contributors) {
+    if (!person.avatar) continue;
+    const file = assetPathForUrl(person.avatar.split('?')[0]);
+    assert((await fs.stat(file)).size > 0, `Missing avatar for ${person.login}`, errors);
+  }
+
   const sitemap = await readText(path.join(OUT_DIR, 'sitemap.xml'));
   const urls = [...sitemap.matchAll(/<loc>https:\/\/con\.nowledge\.co([^<]+)<\/loc>/g)].map((match) => match[1]);
   assert(urls.includes('/docs/'), 'sitemap must include /docs/', errors);

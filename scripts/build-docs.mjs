@@ -10,7 +10,7 @@ const REPO = 'nowledge-co/con-terminal';
 const BRANCH = process.env.CON_TERMINAL_REF || 'main';
 const SITE_URL = 'https://con.nowledge.co';
 const OG_IMAGE = `${SITE_URL}/assets/og-con.jpg?v=20261012`;
-const CSS_VERSION = '20261027a';
+const CSS_VERSION = '20261213a';
 const CORE_KEYWORDS = [
   'terminal emulator',
   'AI terminal',
@@ -694,7 +694,7 @@ function avatarExtension(bytes) {
 
 async function downloadAvatar(person) {
   const source = person.avatar.includes('?') ? `${person.avatar}&s=96` : `${person.avatar}?s=96`;
-  const response = await fetch(source, { headers: { 'User-Agent': 'con-website-docs-build' } });
+  const response = await fetch(source, { signal: AbortSignal.timeout(10000), headers: { 'User-Agent': 'con-website-docs-build' } });
   if (!response.ok) return '';
   const bytes = Buffer.from(await response.arrayBuffer());
   if (bytes.length < 32) return '';
@@ -705,35 +705,36 @@ async function downloadAvatar(person) {
   return `/assets/avatars/${file}?v=${CSS_VERSION}`;
 }
 
-async function fetchContributorAvatars() {
+async function loadContributors() {
   try {
     const response = await fetch(`https://api.github.com/repos/${REPO}/contributors?per_page=100`, {
-      headers: {
-        'User-Agent': 'con-website-docs-build',
-        Accept: 'application/vnd.github+json',
-      },
+      signal: AbortSignal.timeout(8000),
+      headers: { 'User-Agent': 'con-website-docs-build', Accept: 'application/vnd.github+json' },
     });
-    if (!response.ok) return new Map();
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const data = await response.json();
-    if (!Array.isArray(data)) return new Map();
-    const remote = data.filter((person) => (
-      person?.login && person.avatar_url && person.type !== 'Bot' && !isAgentLogin(person.login)
-    ));
-    const saved = await Promise.all(remote.map(async (person) => {
-      const record = {
-        login: person.login,
-        avatar: '',
-        url: person.html_url || `https://github.com/${person.login}`,
-      };
-      try {
-        record.avatar = await downloadAvatar({ login: person.login, avatar: person.avatar_url });
-      } catch { /* the letter stays in place of the picture */ }
-      return record;
-    }));
-    return new Map(saved.map((person) => [person.login.toLowerCase(), person]));
-  } catch {
-    return new Map();
+    if (!Array.isArray(data) || !data.length) throw new Error('Empty contributor list');
+    return data;
+  } catch (error) {
+    console.warn(`Using contributor snapshot (${error.message})`);
+    // Public logins and numeric IDs only. The live list always takes precedence.
+    return JSON.parse(await fs.readFile(path.join(ROOT, 'scripts/contributors-fallback.json'), 'utf8'));
   }
+}
+
+async function fetchContributorAvatars() {
+  const people = (await loadContributors()).filter(person =>
+    person?.login && person.type !== 'Bot' && !isAgentLogin(person.login)
+  );
+  const saved = await Promise.all(people.map(async ({ login, id, avatar_url }) => {
+    const source = avatar_url || `https://avatars.githubusercontent.com/u/${id}`;
+    let avatar = '';
+    try {
+      avatar = await downloadAvatar({ login, avatar: source });
+    } catch { /* Render the initial if the avatar service is unavailable. */ }
+    return [login.toLowerCase(), { login, avatar, url: `https://github.com/${login}` }];
+  }));
+  return new Map(saved);
 }
 
 function authorsInChangelog(markdown) {

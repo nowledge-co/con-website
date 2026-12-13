@@ -98,6 +98,19 @@ const prefersPhoneDemo = () => (
   typeof window !== 'undefined' && window.matchMedia('(max-width: 760px)').matches
 );
 
+// Both segmented selectors use roving focus and activate on arrow keys.
+function moveSelection(event, selector) {
+  const items = [...event.currentTarget.parentElement.querySelectorAll(selector)]
+    .filter(item => item.getClientRects().length);
+  const index = items.indexOf(event.currentTarget);
+  const next = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: items.length - 1 }[event.key];
+  if (typeof next !== 'number') return;
+  event.preventDefault();
+  const target = items[(next + items.length) % items.length];
+  target.focus();
+  target.click();
+}
+
 const TerminalDemo = ({ tweaks }) => {
   const initialMode = (tweaks.controlMode === 'cmd') ? 'shell'
                     : (tweaks.controlMode === 'auto') ? 'smart'
@@ -129,10 +142,19 @@ const TerminalDemo = ({ tweaks }) => {
     { id: 'release', title: 'Release', icon: 'codex', icons: ['codex', 'claude', 'opencode'], layout: 'agents' },
     { id: 'monitor', title: 'Monitor', icon: 'monitor', layout: 'fleet' },
   ]);
-  const [activeTab, setActiveTab] = React.useState('harbor');
-  const [tabLayout, setTabLayout] = React.useState('quiet');
+  const [activeTab, setActiveTab] = React.useState('release');
+  const [tabLayout, setTabLayout] = React.useState(() => prefersPhoneDemo() ? 'horizontal' : 'compact');
   const [phoneOpen, setPhoneOpen] = React.useState(false);
   const mainRef = React.useRef(null);
+  React.useLayoutEffect(() => {
+    const strip = mainRef.current?.closest('.con-window')?.querySelector('.con-tabs');
+    const active = strip?.querySelector('.active');
+    if (!active) return;
+    const item = active.getBoundingClientRect();
+    const bounds = strip.getBoundingClientRect();
+    if (item.left < bounds.left) strip.scrollLeft += item.left - bounds.left;
+    else if (item.right > bounds.right) strip.scrollLeft += item.right - bounds.right;
+  }, [activeTab, tabLayout]);
   const quiet = tabLayout === 'quiet';
   const verticalTabs = tabLayout === 'vertical' || tabLayout === 'compact';
   const compactTabs = tabLayout === 'compact';
@@ -155,7 +177,7 @@ const TerminalDemo = ({ tweaks }) => {
     const mq = window.matchMedia('(max-width: 760px)');
     const snap = () => {
       if (!mq.matches) return;
-      setTabLayout((cur) => (cur === 'vertical' || cur === 'compact' ? 'quiet' : cur));
+      setTabLayout((cur) => (cur === 'vertical' || cur === 'compact' ? 'horizontal' : cur));
     };
     snap();
     mq.addEventListener('change', snap);
@@ -297,7 +319,7 @@ const TerminalDemo = ({ tweaks }) => {
   const focusPane = (paneIndex, e) => {
     setFocusedPane(paneIndex);
     setFocusByTab(current => ({ ...current, [activeTab]: paneIndex }));
-    e.currentTarget.focus();
+    e?.currentTarget.focus();
   };
   const openPaneMenu = (paneIndex, e) => {
     e.preventDefault();
@@ -379,6 +401,11 @@ const TerminalDemo = ({ tweaks }) => {
   return (
     <div className="demo-stage">
     <div className="layout-switch">
+      {!quiet && activeSurface.layout === 'agents' && <div className="agent-picker" role="group" aria-label="Preview pane">
+        {['Codex', 'Claude', 'OpenCode'].map((name, index) => (
+          <button key={name} type="button" aria-pressed={focusedPane === index} onClick={() => focusPane(index)}>{name}</button>
+        ))}
+      </div>}
       <div className="layout-tray" role="radiogroup" aria-label="Tab layout">
         {[
           ['quiet', 'Single pane', <QuietLayoutGlyph key="q" />, false],
@@ -391,6 +418,8 @@ const TerminalDemo = ({ tweaks }) => {
             type="button"
             role="radio"
             aria-checked={tabLayout === id}
+            tabIndex={tabLayout === id ? 0 : -1}
+            onKeyDown={event => moveSelection(event, '[role="radio"]')}
             title={label}
             aria-label={label}
             className={`${tabLayout === id ? 'on' : ''}${desk ? ' desk' : ''}`}
@@ -408,7 +437,7 @@ const TerminalDemo = ({ tweaks }) => {
           setShowAgent(false);
         }
         setPhoneOpen(open => !open);
-      }}><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><rect x="5.2" y="1.8" width="9.6" height="16.4" rx="2.4"/><path d="M8.4 15.8h3.2"/></svg></button></div>
+      }}><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><rect x="5.2" y="1.8" width="9.6" height="16.4" rx="2.4"/><path d="M8.4 15.8h3.2"/></svg><span>Phone preview</span></button></div>
     </div>
     <div className={phoneOpen ? "demo-workspace with-phone" : "demo-workspace"}>
     <div className="con-window-motion">
@@ -432,6 +461,7 @@ const TerminalDemo = ({ tweaks }) => {
               className={`con-tab${t.id === activeTab ? ' active' : ''}${stacked ? ' stacked' : ''}${stack3 ? ' stack-3' : ''}`}
               role="tab"
               aria-selected={t.id === activeTab}
+              aria-label={t.title}
               tabIndex={0}
               onClick={() => selectTab(t.id)}
               onKeyDown={(e) => {
@@ -537,9 +567,9 @@ const TerminalDemo = ({ tweaks }) => {
           />
         )}
         <div className="con-main" ref={mainRef} onClickCapture={e => {
-          if (!phoneOpen) return;
+          if (!phoneOpen && activeSurface.layout !== 'agents') return;
           const pane = e.target.closest('.pane');
-          if (pane) setFocusedPane(Array.from(pane.parentElement.children).indexOf(pane));
+          if (pane) focusPane(Array.from(pane.parentElement.children).indexOf(pane));
         }}>
           {quiet ? (
             <div className="quiet-shell">
@@ -561,7 +591,7 @@ const TerminalDemo = ({ tweaks }) => {
                 onPaste={(e) => handlePanePaste(0, e)}
               />
             ) : activeSurface.layout === 'agents' ? (
-              <AgentWorkspace focused={phoneOpen ? focusedPane : 1} />
+              <AgentWorkspace focused={focusedPane} />
             ) : activeSurface.layout === 'fleet' ? (
               <FleetWorkspace
                 focused={focusedPane === 2}
@@ -1362,6 +1392,7 @@ const ClaudeSurface = () => {
   const [frame, setFrame] = React.useState(0);
   const [seconds, setSeconds] = React.useState(8);
   React.useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const id = setInterval(() => {
       setFrame(value => (value + 1) % frames.length);
       setSeconds(value => (value >= 24 ? 8 : value + 1));
@@ -1410,6 +1441,7 @@ const CodexSurface = ({ scene = 'release' }) => {
   const [seconds, setSeconds] = React.useState(story.started);
   React.useEffect(() => {
     setSeconds(story.started);
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const id = setInterval(() => setSeconds(value => (value >= 28 ? story.started : value + 1)), 1000);
     return () => clearInterval(id);
   }, [story.started]);
