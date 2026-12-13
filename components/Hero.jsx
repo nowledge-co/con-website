@@ -106,12 +106,12 @@ const Page = ({ tweaks }) => {
           <span className="brand-name">con</span>
           <span className="brand-version" data-live={repoMeta.version ? 'true' : 'false'}>{versionLabel}</span>
         </div>
-        <nav className="nav-links">
+        <nav className="nav-links" aria-label="Main">
           <a className="nav-link-btn" href="/docs/">Docs</a>
           <a className="nav-link-btn" href="/changelog/">Changelog</a>
           <a className="nav-link-btn" href="#contributors">Contributors</a>
         </nav>
-        <a className="gh-pill" href={`https://github.com/${REPO}`} target="_blank" rel="noreferrer">
+        <a className="gh-pill" aria-label="con on GitHub" href={`https://github.com/${REPO}`} target="_blank" rel="noreferrer">
           <GitHubGlyph />
           <span className="gh-label">GitHub</span>
           {repoMeta.stars ? (
@@ -132,7 +132,7 @@ const Page = ({ tweaks }) => {
               <span>{h2Pre}<em>{h2Italic}</em>{h2Post}</span>
             </h1>
             <p className="subhead">
-              A fast, humane terminal for the agent era.
+              Run your shell and coding agents side by side.
             </p>
           </div>
 
@@ -166,10 +166,10 @@ const Page = ({ tweaks }) => {
       <section className="demo" id="terminal" data-screen-label="02 Terminal">
         <div className="section-eyebrow">The terminal</div>
         <h2 className="section-title">
-          <span>Just a terminal that works,</span>
-          <em>until you ask for help.</em>
+          <span>One workspace,</span>
+          <em>from desk to phone.</em>
         </h2>
-        <p className="section-sub">Then an agent that understands where you are.</p>
+        <p className="section-sub">Switch panes, then open the phone preview to follow the same session.</p>
         <TerminalDemo tweaks={tweaks} />
       </section>
 
@@ -199,6 +199,7 @@ const Page = ({ tweaks }) => {
           </ul>
           <a className="contrib-more" href={`https://github.com/${REPO}/blob/main/HACKING.md`} target="_blank" rel="noreferrer">
             How to contribute
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 256 256" fill="currentColor"><path d="M205.66,117.66a8,8,0,0,1-11.32,0L136,59.31V216a8,8,0,0,1-16,0V59.31L61.66,117.66a8,8,0,0,1-11.32-11.32l72-72a8,8,0,0,1,11.32,0l72,72A8,8,0,0,1,205.66,117.66Z"/></svg>
           </a>
         </section>
       )}
@@ -264,7 +265,18 @@ const Page = ({ tweaks }) => {
 
 // ---------- Install card ----------
 const InstallCard = ({ osTab, setOsTab }) => {
-  const [copied, setCopied] = React.useState(false);
+  const [feedback, setFeedback] = React.useState('');
+  const copyAttempt = React.useRef(0);
+  React.useEffect(() => {
+    if (!feedback) return;
+    const timer = setTimeout(() => setFeedback(''), 2200);
+    return () => clearTimeout(timer);
+  }, [feedback]);
+  const selectOS = os => {
+    copyAttempt.current++;
+    setFeedback('');
+    setOsTab(os);
+  };
   if (osTab === 'Android' || osTab === 'iOS') {
     const android = osTab === 'Android';
     return (
@@ -274,8 +286,8 @@ const InstallCard = ({ osTab, setOsTab }) => {
           <span className="install-head-right">{android ? 'Android 9+' : 'iPhone & iPad'}</span>
         </div>
         <p className="install-mobile-copy">{android
-          ? 'Share your desktop pairing link with con to open a running terminal on your phone.'
-          : 'In con on your computer, choose the phone icon at the top right to set up pairing. Then scan the QR code with your camera and open it in Safari.'}</p>
+          ? 'Open the phone icon in con on your computer. Scan the pairing code in the app or with your camera.'
+          : 'Choose the phone icon in con on your computer. Scan the pairing code with Camera to open your session in Safari.'}</p>
         <div className="install-cta-row">
           {android ? <>
             <a className="cta-primary" href="/download/android">Download Android APK</a>
@@ -285,18 +297,20 @@ const InstallCard = ({ osTab, setOsTab }) => {
             <a className="cta-secondary" href="https://testflight.apple.com/join/am1WZ2dx" aria-describedby="ios-beta-availability">TestFlight beta</a>
           </>}
         </div>
-        {!android && <p id="ios-beta-availability" className="install-beta-note">If TestFlight has no build available, you can still pair in Safari.</p>}
+        {!android && <p id="ios-beta-availability" className="install-beta-note">Safari works even when TestFlight is full.</p>}
       </div>
     );
   }
   const cmd = INSTALL_CMDS[osTab];
   const status = OS_STATUS[osTab];
   const copy = async () => {
+    const attempt = ++copyAttempt.current;
     try {
       await navigator.clipboard.writeText(cmd);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1400);
-    } catch (e) {}
+      if (attempt === copyAttempt.current) setFeedback('Copied');
+    } catch {
+      if (attempt === copyAttempt.current) setFeedback('Select the command and copy it manually.');
+    }
   };
   return (
     <div className="install-card">
@@ -314,7 +328,10 @@ const InstallCard = ({ osTab, setOsTab }) => {
               role="tab"
               aria-selected={isActive}
               className={`os-tab${isActive ? ' active' : ''}`}
-              onClick={() => { setOsTab(os); setCopied(false); }}
+              tabIndex={isActive ? 0 : -1}
+              aria-controls="install-command"
+              onKeyDown={event => moveSelection(event, '[role="tab"]')}
+              onClick={() => selectOS(os)}
             >
               <img src={OS_ICONS[os]} alt="" className="os-icon" />
               <span>{os}</span>
@@ -323,7 +340,7 @@ const InstallCard = ({ osTab, setOsTab }) => {
         })}
       </div>
 
-      <div className="install-cmd-row" role="tabpanel" aria-label={`${osTab} install command`}>
+      <div id="install-command" className="install-cmd-row" role="tabpanel" aria-label={`${osTab} install command`}>
         <p className="install-cmd">
           <span className="dollar" aria-hidden="true">{status.prompt}</span>
           <code>
@@ -333,14 +350,18 @@ const InstallCard = ({ osTab, setOsTab }) => {
         </p>
         <button type="button" className="copy-btn" onClick={copy} aria-live="polite">
           <CopyGlyph />
-          <span>{copied ? 'Copied' : 'Copy'}</span>
+          <span>{feedback === 'Copied' ? feedback : 'Copy'}</span>
         </button>
       </div>
+      {feedback && feedback !== 'Copied' && <span role="status" className="install-beta-note">{feedback}</span>}
       <div className="install-cta-row">
         <a className="cta-primary" href={`https://github.com/${REPO}/releases/latest`} target="_blank" rel="noreferrer">
+          <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M12 3v12m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>
+          </svg>
           Download for {osTab}
         </a>
-        <a className="cta-secondary" href="#terminal">See the terminal</a>
+        <a className="cta-secondary" href="#terminal">Try the demo <span aria-hidden="true">↓</span></a>
       </div>
       <a className="install-pair" href="/docs/mobile-access/">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
@@ -349,7 +370,7 @@ const InstallCard = ({ osTab, setOsTab }) => {
         </svg>
         <span>
           <strong>Pair a phone or tablet</strong>
-          <span>Check live terminals away from your desk. Pair with control to type from your phone.</span>
+          <span>Follow a running session or type from your phone.</span>
         </span>
         <span className="install-pair-arrow" aria-hidden="true">→</span>
       </a>
