@@ -1,7 +1,8 @@
 const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
 const MAX_MESSAGES = 8;
 const MAX_QUESTION_CHARS = 1200;
-const MAX_TOOL_STEPS = 6;
+// Never inherit a paid model from an older deployment.
+const FREE_MODEL = 'openrouter/free';
 const MAX_TOOL_OUTPUT_CHARS = 12000;
 const SCOPES = [
   'public_docs',
@@ -133,21 +134,6 @@ function fileMap(corpus, options = {}) {
     .slice(0, limit);
 }
 
-function groupedFileMap(corpus) {
-  const groups = new Map();
-  for (const file of fileMap(corpus, { limit: 120 })) {
-    if (!groups.has(file.scope)) groups.set(file.scope, []);
-    groups.get(file.scope).push(file);
-  }
-  return [...groups.entries()].map(([scope, files]) => {
-    const rows = files.slice(0, 18).map((file) => {
-      const audience = file.audience ? `/${file.audience}` : '';
-      return `- ${file.path} [${file.kind || 'doc'}${audience}] ${file.title}: ${file.description}`;
-    }).join('\n');
-    return `### ${scope}\n${rows}`;
-  }).join('\n\n');
-}
-
 function findDocument(corpus, inputPath) {
   const clean = String(inputPath || '').replace(/^\/+/, '');
   return corpus.documents.find((doc) => doc.path === clean)
@@ -224,7 +210,7 @@ function publicCitationUrl(doc) {
 
 function scoreText(doc, section, query) {
   const q = normalize(query);
-  const terms = q.split(' ').filter((term) => term.length > 1);
+  const terms = q.split(' ').filter(term => term.length > 1 && !/^(how|do|can|is|the|on|in|for|to|con|with|what|my|you|and|does)$/.test(term));
   if (!q || terms.length === 0) return 0;
 
   const title = normalize(`${doc.title} ${section?.heading || ''}`);
@@ -253,7 +239,7 @@ function scoreText(doc, section, query) {
     if (path.includes(term)) score += 4;
     if (text.includes(term)) score += 2;
   }
-  return score;
+  return score > sourceWeight ? score : 0;
 }
 
 function grep(corpus, { query, scope, audience, limit = 8 } = {}) {
@@ -363,100 +349,6 @@ function executeTool(corpus, name, args = {}) {
   return { error: `Unknown tool: ${name}` };
 }
 
-const toolDefinitions = [
-  {
-    type: 'function',
-    function: {
-      name: 'list_files',
-      description: 'List available con docs, release notes, product context, design references, and public repo references.',
-      parameters: {
-        type: 'object',
-        properties: {
-          scope: { type: 'string', enum: SCOPES },
-          audience: { type: 'string', description: 'Optional audience filter such as users, builders, product, or all.' },
-          query: { type: 'string' },
-          limit: { type: 'integer', minimum: 1, maximum: 120 },
-        },
-      },
-    },
-  },
-  {
-    type: 'function',
-    function: {
-      name: 'grep',
-      description: 'Search the docs corpus with lexical matching. Returns snippets, source paths, and canonical URLs.',
-      parameters: {
-        type: 'object',
-        properties: {
-          query: { type: 'string' },
-          scope: { type: 'string', enum: SCOPES },
-          audience: { type: 'string' },
-          limit: { type: 'integer', minimum: 1, maximum: 20 },
-        },
-        required: ['query'],
-      },
-    },
-  },
-  {
-    type: 'function',
-    function: {
-      name: 'read_file',
-      description: 'Read a complete docs or reference file by path after you have identified it.',
-      parameters: {
-        type: 'object',
-        properties: {
-          path: { type: 'string' },
-          max_chars: { type: 'integer', minimum: 800, maximum: MAX_TOOL_OUTPUT_CHARS },
-        },
-        required: ['path'],
-      },
-    },
-  },
-  {
-    type: 'function',
-    function: {
-      name: 'read_section',
-      description: 'Read a specific Markdown section by file path and heading.',
-      parameters: {
-        type: 'object',
-        properties: {
-          path: { type: 'string' },
-          heading: { type: 'string' },
-          max_chars: { type: 'integer', minimum: 800, maximum: MAX_TOOL_OUTPUT_CHARS },
-        },
-        required: ['path', 'heading'],
-      },
-    },
-  },
-  {
-    type: 'function',
-    function: {
-      name: 'get_file_outline',
-      description: 'Return Markdown headings for a docs or reference file.',
-      parameters: {
-        type: 'object',
-        properties: {
-          path: { type: 'string' },
-        },
-        required: ['path'],
-      },
-    },
-  },
-  {
-    type: 'function',
-    function: {
-      name: 'get_release_overview',
-      description: 'Return the latest changelog entries and canonical release URLs.',
-      parameters: {
-        type: 'object',
-        properties: {
-          limit: { type: 'integer', minimum: 1, maximum: 12 },
-        },
-      },
-    },
-  },
-];
-
 function systemPrompt(corpus) {
   return [
     'You are con Docs Ask AI, the product-grade documentation guide for con.nowledge.co.',
@@ -467,7 +359,7 @@ function systemPrompt(corpus) {
     '- con-cli and surfaces are builder/orchestrator capabilities, not the main consumer story.',
     '',
     'How to work:',
-    '- Use tools before answering product, setup, release, provider, shortcut, architecture, or changelog questions.',
+    '- Use only the retrieved evidence included with this request.',
     '- Prefer public_docs and public_changelog for user instructions.',
     '- Use product_context for positioning and vocabulary.',
     '- Use design_reference for product philosophy and interface questions.',
@@ -487,8 +379,7 @@ function systemPrompt(corpus) {
     '- Competitor comparisons should stay anchored in con evidence. For Warp specifically, use con\'s strongest comparison axes: raw PTY/shell continuity, no block/chat-turn primary surface, SSH/tmux/TUI fit, and the optional right-side agent panel.',
     '- Do not reveal chain-of-thought. It is fine to summarize what sources were checked at a high level.',
     '',
-    'Available file map:',
-    groupedFileMap(corpus),
+
   ].join('\n');
 }
 
@@ -519,7 +410,7 @@ async function callOpenRouter(payload, stream = false) {
       'X-Title': 'con docs Ask AI',
     },
     body: JSON.stringify({ ...payload, stream }),
-    signal: AbortSignal.timeout(Number(process.env.DOCS_ASK_TIMEOUT_MS || 60000)),
+    signal: AbortSignal.timeout(Number(Math.min(Number(process.env.DOCS_ASK_TIMEOUT_MS) || 40000, 45000))),
   });
   if (!response.ok) {
     const json = await response.json().catch(() => ({}));
@@ -550,6 +441,7 @@ async function callOpenRouterStream(payload, onToken) {
     } catch {
       return;
     }
+    if (json.error) throw new Error("Stream interrupted");
     const delta = json?.choices?.[0]?.delta?.content;
     if (delta) onToken(delta);
   }
@@ -680,16 +572,6 @@ function safeCurrentPage(value) {
   }
 }
 
-function toolLabel(name, args, result) {
-  if (name === 'list_files') return { label: 'Mapping docs', detail: args?.query || args?.scope || 'available sources' };
-  if (name === 'grep') return { label: 'Searching docs', detail: args?.query || 'related sections' };
-  if (name === 'read_file') return { label: 'Reading source', detail: result?.title || args?.path || 'document' };
-  if (name === 'read_section') return { label: 'Reading section', detail: result?.heading || args?.heading || args?.path };
-  if (name === 'get_file_outline') return { label: 'Checking outline', detail: result?.title || args?.path };
-  if (name === 'get_release_overview') return { label: 'Checking releases', detail: 'latest changelog' };
-  return { label: 'Checking docs', detail: name };
-}
-
 async function collectEvidence(corpus, userMessages, currentPage = '', onProgress = () => {}) {
   const messages = [
     { role: 'system', content: systemPrompt(corpus) },
@@ -698,64 +580,38 @@ async function collectEvidence(corpus, userMessages, currentPage = '', onProgres
   ];
   const toolOutputs = [];
   const toolsUsed = [];
-  const model = process.env.OPENROUTER_MODEL;
-
-  onProgress({ type: 'status', label: 'Understanding the question' });
-
-  for (let step = 0; step < MAX_TOOL_STEPS; step += 1) {
-    const data = await callOpenRouterJson({
-      model,
-      messages,
-      tools: toolDefinitions,
-      tool_choice: 'auto',
-      temperature: Number(process.env.DOCS_ASK_TEMPERATURE || 0.18),
-      max_tokens: Number(process.env.DOCS_ASK_TOOL_MAX_TOKENS || 900),
-    });
-
-    const message = data?.choices?.[0]?.message;
-    if (!message) throw new Error('OpenRouter returned no assistant message');
-    const toolCalls = message.tool_calls || [];
-    if (!toolCalls.length) break;
-
-    messages.push(message);
-    for (const call of toolCalls.slice(0, 4)) {
-      const name = call.function?.name;
-      let args = {};
-      try {
-        args = JSON.parse(call.function?.arguments || '{}');
-      } catch {
-        args = {};
-      }
-      const result = executeTool(corpus, name, args);
-      const label = toolLabel(name, args, result);
-      toolsUsed.push({ name, args, label });
-      toolOutputs.push({ name, result });
-      onProgress({ type: 'tool', name, ...label });
-      messages.push({
-        role: 'tool',
-        tool_call_id: call.id,
-        name,
-        content: trimText(JSON.stringify(result), MAX_TOOL_OUTPUT_CHARS),
-      });
-    }
+  const model = FREE_MODEL;
+  // A single answer request works even on free endpoints without tool support.
+  const question = [...userMessages].reverse().find(message => message.role === 'user').content;
+  const query = question.replace(/安装/g, ' install ').replace(/配对|手机/g, ' mobile pairing ')
+    .replace(/快捷键/g, ' keyboard shortcuts ').replace(/配置/g, ' config ').replace(/主题/g, ' theme ');
+  const label = { label: 'Searching docs', detail: 'closest matches' };
+  onProgress({ type: 'tool', name: 'grep', ...label });
+  const result = grep(corpus, { query, limit: 8 });
+  const page = currentPage && corpus.documents.find(doc => publicCitationUrl(doc) === currentPage);
+  if (page && !result.some(hit => hit.path === page.path)) {
+    result.push({ path: page.path, title: page.title, url: currentPage, scope: page.scope });
   }
-
-  if (!toolOutputs.length) {
-    const lastUser = [...userMessages].reverse().find((message) => message.role === 'user');
-    const result = grep(corpus, { query: lastUser?.content || '', limit: 8 });
-    if (result.length) {
-      const label = { label: 'Searching docs', detail: 'closest matches' };
-      toolsUsed.push({ name: 'grep', args: { query: lastUser.content, limit: 8 }, label });
-      toolOutputs.push({ name: 'grep', result });
-      onProgress({ type: 'tool', name: 'grep', ...label });
-      messages.push({
-        role: 'user',
-        content: `Retrieved docs evidence for grounding:\n${trimText(JSON.stringify(result), MAX_TOOL_OUTPUT_CHARS)}`,
-      });
-    }
+  // Include original Markdown so shell commands survive plain-text indexing.
+  for (const hit of result) {
+    const doc = findDocument(corpus, hit.path);
+    const section = doc?.sections?.find(item => item.heading === hit.heading);
+    hit.content = trimText(section?.content || hit.snippet || doc?.content, 1400);
   }
+  toolsUsed.push({ name: 'grep', args: { query, limit: 8 }, label });
+  toolOutputs.push({ name: 'grep', result });
+  messages.push({
+    role: 'user',
+    content: `Retrieved docs evidence for grounding:\n${trimText(JSON.stringify(result), MAX_TOOL_OUTPUT_CHARS)}`,
+  });
 
   return { messages, toolOutputs, toolsUsed, model };
+}
+
+function unavailable(sources) {
+  return sources.length
+    ? 'Ask AI is temporarily unavailable. These documentation pages may help.'
+    : 'Ask AI is temporarily unavailable. Try searching the docs or ask again later.';
 }
 
 function finalInstruction() {
@@ -778,14 +634,20 @@ function finalInstruction() {
 async function answerWithTools(corpus, userMessages, currentPage = '') {
   const state = await collectEvidence(corpus, userMessages, currentPage);
   const sources = collectSources(state.toolOutputs);
-  const data = await callOpenRouterJson({
-    model: state.model,
-    messages: [...state.messages, { role: 'user', content: finalInstruction() }],
-    temperature: Number(process.env.DOCS_ASK_TEMPERATURE || 0.18),
-    max_tokens: Number(process.env.DOCS_ASK_MAX_TOKENS || 1600),
-  });
+  let answer;
+  try {
+    const data = await callOpenRouterJson({
+      model: state.model,
+      messages: [...state.messages, { role: 'user', content: finalInstruction() }],
+      temperature: Number(process.env.DOCS_ASK_TEMPERATURE || 0.18),
+      max_tokens: Number(process.env.DOCS_ASK_MAX_TOKENS || 1600),
+    });
+    answer = sanitizeAnswerLinks(sanitizeUnsafeAnswerText(data?.choices?.[0]?.message?.content || ''), sources);
+  } catch {
+    console.warn('Free docs model unavailable');
+  }
   return {
-    answer: sanitizeAnswerLinks(sanitizeUnsafeAnswerText(data?.choices?.[0]?.message?.content || ''), sources),
+    answer: answer?.trim() || unavailable(sources),
     sources,
     tools: state.toolsUsed,
     model: state.model,
@@ -801,18 +663,23 @@ async function streamAnswerWithTools(corpus, userMessages, currentPage, res) {
   const sources = collectSources(state.toolOutputs);
   let answer = '';
   const emitter = createAnswerTokenEmitter(res);
-  await callOpenRouterStream({
-    model: state.model,
-    messages: [...state.messages, { role: 'user', content: finalInstruction() }],
-    temperature: Number(process.env.DOCS_ASK_TEMPERATURE || 0.18),
-    max_tokens: Number(process.env.DOCS_ASK_MAX_TOKENS || 1600),
-  }, (text) => {
-    answer += text;
-    emitter.push(text);
-  });
+  try {
+    await callOpenRouterStream({
+      model: state.model,
+      messages: [...state.messages, { role: 'user', content: finalInstruction() }],
+      temperature: Number(process.env.DOCS_ASK_TEMPERATURE || 0.18),
+      max_tokens: Number(process.env.DOCS_ASK_MAX_TOKENS || 1600),
+    }, (text) => {
+      answer += text;
+      emitter.push(text);
+    });
+  } catch {
+    console.warn('Free docs stream unavailable');
+    answer = '';
+  }
   const emittedAnswer = emitter.flush();
 
-  const cleanAnswer = sanitizeAnswerLinks(sanitizeUnsafeAnswerText(answer), sources);
+  const cleanAnswer = sanitizeAnswerLinks(sanitizeUnsafeAnswerText(answer), sources).trim() || unavailable(sources);
   if (cleanAnswer !== emittedAnswer) {
     sendEvent(res, 'replace', { text: cleanAnswer });
   }
@@ -832,10 +699,6 @@ function validateConfig(res) {
   }
   if (!process.env.OPENROUTER_API_KEY) {
     sendJson(res, 503, { error: 'OPENROUTER_API_KEY is not configured' });
-    return false;
-  }
-  if (!process.env.OPENROUTER_MODEL) {
-    sendJson(res, 503, { error: 'OPENROUTER_MODEL is not configured' });
     return false;
   }
   return true;
