@@ -10,6 +10,10 @@
   "rewrites": [{ "source": "/download/android", "destination": "/api/android-download" }],
   "headers": [
     {
+      "source": "/docs-revision.json",
+      "headers": [{ "key": "Cache-Control", "value": "no-store" }]
+    },
+    {
       "source": "/(.*).md",
       "headers": [
         {

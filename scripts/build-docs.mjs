@@ -1,3 +1,4 @@
+import { digest, resolveRevision, verifyRevision } from './docs-source.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -7,7 +8,9 @@ import { marked } from 'marked';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT_DIR = path.join(ROOT, 'dist');
 const REPO = 'nowledge-co/con-terminal';
-const BRANCH = process.env.CON_TERMINAL_REF || 'main';
+const requestedRef = process.env.CON_TERMINAL_REF || 'main';
+let BRANCH = requestedRef;
+let localDocs = false;
 const SITE_URL = 'https://con.nowledge.co';
 const OG_IMAGE = `${SITE_URL}/assets/og-con.jpg?v=20261012`;
 const CSS_VERSION = '20261213a';
@@ -34,7 +37,7 @@ const CORE_KEYWORDS = [
 ];
 const LOCAL_CON_DIR = process.env.CON_TERMINAL_DIR || path.resolve(ROOT, '..', 'con');
 const LOCAL_MANIFEST = process.env.CON_DOCS_MANIFEST || path.join(LOCAL_CON_DIR, 'docs', 'manifest.json');
-const BUNDLED_MANIFEST = path.join(ROOT, 'assets', 'docs-manifest.json');
+
 const AGENT_REFERENCE_PATHS = [
   {
     path: 'README.md',
@@ -242,18 +245,12 @@ function applyManifest(manifest) {
 async function loadManifest() {
   let manifest;
   let source;
-  if (await fileExists(LOCAL_MANIFEST)) {
-    manifest = JSON.parse(await fs.readFile(LOCAL_MANIFEST, 'utf8'));
+  if (localDocs) {
     source = LOCAL_MANIFEST;
+    manifest = JSON.parse(await fs.readFile(source, 'utf8'));
   } else {
-    try {
-      manifest = JSON.parse(await fetchText(rawGithubUrl('docs/manifest.json')));
-      source = rawGithubUrl('docs/manifest.json');
-    } catch (error) {
-      if (!(await fileExists(BUNDLED_MANIFEST))) throw error;
-      manifest = JSON.parse(await fs.readFile(BUNDLED_MANIFEST, 'utf8'));
-      source = BUNDLED_MANIFEST;
-    }
+    source = rawGithubUrl('docs/manifest.json');
+    manifest = JSON.parse(await fetchText(source));
   }
   applyManifest(manifest);
   return source;
@@ -562,6 +559,7 @@ function renderMarkdown(markdown, currentPath) {
 
 async function fetchText(url) {
   const response = await fetch(url, {
+    signal: AbortSignal.timeout(20000),
     headers: {
       'User-Agent': 'con-website-docs-build',
       'Accept': 'text/plain, text/markdown, */*',
@@ -573,7 +571,7 @@ async function fetchText(url) {
 
 async function readRepoText(repoPath) {
   const localPath = path.join(LOCAL_CON_DIR, repoPath);
-  if (await fileExists(localPath)) {
+  if (localDocs) {
     return fs.readFile(localPath, 'utf8');
   }
   return fetchText(rawGithubUrl(repoPath));
@@ -1356,6 +1354,7 @@ async function buildAgentReferenceDocuments() {
         content: rewriteMarkdownLinks(content.trim(), item.path),
       });
     } catch (error) {
+      if (!localDocs) throw error;
       console.warn(`Skipped agent reference ${item.path}: ${error.message}`);
     }
   }
@@ -1481,7 +1480,10 @@ LLMS: ${SITE_URL}/llms.txt
 }
 
 async function main() {
+  localDocs = !process.env.VERCEL && await fileExists(LOCAL_MANIFEST);
+  if (!localDocs) BRANCH = await resolveRevision(REPO, requestedRef);
   const manifestSource = await loadManifest();
+  const mirrors = {};
   await prepareOutputDirectory();
   await buildLandingBundle();
 
@@ -1510,7 +1512,10 @@ async function main() {
     const page = { repoPath, title, description, rawMarkdown: markdown, searchText: textFromMarkdown(markdown), ...rendered };
     pages.push(page);
     await writeFileEnsured(outputPathForUrl(pageUrlForDoc(repoPath)), renderPage(page));
-    await writeFileEnsured(outputPathForAssetUrl(markdownUrlForDoc(repoPath)), renderMarkdownMirror(page));
+    const mirror = renderMarkdownMirror(page);
+    const url = markdownUrlForDoc(repoPath);
+    mirrors[url] = { path: repoPath, source: digest(markdown), mirror: digest(mirror) };
+    await writeFileEnsured(outputPathForAssetUrl(url), mirror);
   }
 
   await writeFileEnsured(outputPathForAssetUrl('/home.md'), renderHomeMarkdown());
@@ -1535,6 +1540,11 @@ async function main() {
   const sitemapUrls = ['/', '/news/mandara/', ...pages.map((page) => pageUrlForDoc(page.repoPath))];
   await writeFileEnsured(path.join(OUT_DIR, 'sitemap.xml'), renderSitemap([...new Set(sitemapUrls)]));
   await writeFileEnsured(path.join(OUT_DIR, 'robots.txt'), renderRobotsTxt());
+
+  if (!localDocs) await verifyRevision(REPO, requestedRef, BRANCH);
+  await writeFileEnsured(path.join(OUT_DIR, 'docs-revision.json'), JSON.stringify({
+    repository: REPO, revision: localDocs ? null : BRANCH, mirrors,
+  }) + '\n');
 
   console.log(`Generated ${pages.length} docs pages from ${REPO}@${BRANCH}.`);
   console.log(`Docs manifest: ${manifestSource}`);
