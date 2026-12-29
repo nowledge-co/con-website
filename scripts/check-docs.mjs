@@ -46,6 +46,10 @@ async function main() {
 
   const sitemap = await readText(path.join(OUT_DIR, 'sitemap.xml'));
   const urls = [...sitemap.matchAll(/<loc>https:\/\/con\.nowledge\.co([^<]+)<\/loc>/g)].map((match) => match[1]);
+  assert(urls.includes('/news/mandara/'), 'sitemap missing Mandara announcement', errors);
+  const announcement = await readText(path.join(OUT_DIR, 'news/mandara/index.html'));
+  assert(announcement.includes('https://mandara.sh/') && announcement.includes('Mandara apps'), 'Mandara story missing install path', errors);
+  assert((await fs.stat(path.join(OUT_DIR, 'news/mandara/cover.jpg'))).size > 0, 'missing social card', errors);
   assert(urls.includes('/docs/'), 'sitemap must include /docs/', errors);
   assert(urls.includes('/changelog/'), 'sitemap must include /changelog/', errors);
   assert(!urls.some((urlPath) => urlPath.endsWith('.md')), 'sitemap must not include markdown mirrors', errors);

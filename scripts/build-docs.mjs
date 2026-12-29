@@ -122,6 +122,7 @@ const AGENT_REFERENCE_PATHS = [
   },
 ];
 const STATIC_ENTRIES = [
+  'news',
   'assets/os-icons',
   'assets/provider-icons',
   'index.html',
@@ -133,6 +134,8 @@ const STATIC_ENTRIES = [
   'styles.css',
 ];
 const STATIC_ASSETS = [
+  'mandara.png',
+  'mandara-license.txt',
   'bg-with-coon.png',
   'bg-with-coon.webp',
   'icon_con_192.png',
@@ -1481,6 +1484,12 @@ async function main() {
   const manifestSource = await loadManifest();
   await prepareOutputDirectory();
   await buildLandingBundle();
+
+  const newsPage = outputPathForUrl('/news/mandara/');
+  const template = await fs.readFile(newsPage, 'utf8');
+  const story = await fs.readFile(path.join(ROOT, 'news/mandara.md'), 'utf8');
+  const body = story.split('\n---\n')[1];
+  await writeFileEnsured(newsPage, template.replace('<!-- article -->', () => marked.parse(body)));
   await writeFileEnsured(
     path.join(OUT_DIR, 'assets', 'docs-manifest.json'),
     `${JSON.stringify(DOC_MANIFEST, null, 2)}\n`,
@@ -1523,7 +1532,7 @@ async function main() {
     `${JSON.stringify(buildSearchIndex(pages), null, 2)}\n`,
   );
 
-  const sitemapUrls = ['/', ...pages.map((page) => pageUrlForDoc(page.repoPath))];
+  const sitemapUrls = ['/', '/news/mandara/', ...pages.map((page) => pageUrlForDoc(page.repoPath))];
   await writeFileEnsured(path.join(OUT_DIR, 'sitemap.xml'), renderSitemap([...new Set(sitemapUrls)]));
   await writeFileEnsured(path.join(OUT_DIR, 'robots.txt'), renderRobotsTxt());
 
