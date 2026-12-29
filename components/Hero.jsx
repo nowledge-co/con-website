@@ -173,6 +173,23 @@ const Page = ({ tweaks }) => {
         <TerminalDemo tweaks={tweaks} />
       </section>
 
+      <section className="ecosystem" id="mandara" aria-labelledby="ecosystem-title">
+        <div className="meeting" aria-hidden="true">
+          <img src="/assets/icon_con_192.png" alt="" loading="lazy" />
+          <span>×</span>
+          <img src="/assets/mandara.png" alt="" loading="lazy" />
+        </div>
+        <div className="ecosystem-copy">
+          <div className="section-eyebrow">Ecosystem</div>
+          <h2 id="ecosystem-title">con on <em>Mandara</em></h2>
+          <p>Install con from Mandara Studio and let your terminal follow your desktop colors.</p>
+          <div className="ecosystem-links">
+            <a href="/news/mandara/">Read the announcement <span aria-hidden="true">→</span></a>
+            <a href="https://mandara.sh/">Meet Mandara <span aria-hidden="true">↗</span></a>
+          </div>
+        </div>
+      </section>
+
       {contributors.length > 0 && (
         <section className="contributors" id="contributors" aria-label="Contributors">
           <div className="section-eyebrow">Contributors</div>
@@ -226,6 +243,7 @@ const Page = ({ tweaks }) => {
               <a href={`https://github.com/${REPO}/releases/latest`} target="_blank" rel="noreferrer">Download</a>
               <a href="/docs/mobile-access/">Mobile access</a>
               <a href="/docs/">Docs</a>
+              <a href="/news/mandara/">con on Mandara</a>
               <a href="/changelog/">Changelog</a>
               <a href={`https://github.com/${REPO}/issues`} target="_blank" rel="noreferrer">Roadmap</a>
             </div>
