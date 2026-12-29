@@ -118,7 +118,7 @@
 
     closeCode();
     closeList();
-    return blocks.join('');
+    return blocks;
   }
 
   function renderSources(sources) {
@@ -182,6 +182,47 @@
     `;
   }
 
+  // Keep the article mounted throughout the stream. Replacing it restarts
+  // the entrance animation and invalidates selection in earlier answers.
+  function appendMessage(message) {
+    const article = document.createElement('article');
+    article.className = 'docs-ask-message ' + message.role;
+    const role = document.createElement('div');
+    role.className = 'docs-ask-message-role';
+    role.textContent = message.role === 'user' ? 'You' : 'con docs';
+    const body = document.createElement('div');
+    body.className = 'docs-ask-message-body';
+    article.append(role, body);
+    messagesEl.append(article);
+    message.view = { article, body, blocks: [], extras: '' };
+    updateMessage(message);
+  }
+
+  function updateMessage(message) {
+    const view = message.view;
+    const { article, body } = view;
+    article.classList.toggle('pending', !!message.pending);
+    if (view.content !== message.content) {
+      const blocks = renderMarkdown(message.content);
+      // A partial Markdown line can become a list or fence. Keep the
+      // unchanged prefix, including any horizontally scrolled code blocks.
+      let keep = 0;
+      while (keep < blocks.length && blocks[keep] === view.blocks[keep]) keep++;
+      while (body.childElementCount > keep) body.lastElementChild.remove();
+      body.insertAdjacentHTML('beforeend', blocks.slice(keep).join(''));
+      body.hidden = !blocks.length;
+      view.blocks = blocks;
+      view.content = message.content;
+    }
+    const extras = message.pending && !message.content
+      ? renderSteps(message.steps) : renderSources(message.sources);
+    if (extras !== view.extras) {
+      body.nextElementSibling?.remove();
+      article.insertAdjacentHTML('beforeend', extras.trim());
+      view.extras = extras;
+    }
+  }
+
   function renderMessages() {
     if (!messages.length) {
       messagesEl.innerHTML = emptyState();
@@ -189,15 +230,17 @@
       return;
     }
 
-    messagesEl.innerHTML = messages.map((message) => `
-      <article class="docs-ask-message ${message.role}${message.pending ? ' pending' : ''}">
-        <div class="docs-ask-message-role">${message.role === 'user' ? 'You' : 'con docs'}</div>
-        ${message.content ? `<div class="docs-ask-message-body">${renderMarkdown(message.content)}</div>` : ''}
-        ${message.pending ? renderSteps(message.steps) : ''}
-        ${message.role === 'assistant' ? renderSources(message.sources) : ''}
-      </article>
-    `).join('');
-    messagesEl.scrollTop = messagesEl.scrollHeight;
+    const latest = messages[messages.length - 1];
+    const follow = !latest.view
+      || messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight <= 24;
+    if (!latest.view) {
+      messagesEl.querySelector('.docs-ask-empty')?.remove();
+      appendMessage(messages[messages.length - 2]);
+      appendMessage(latest);
+    } else {
+      updateMessage(latest);
+    }
+    if (follow) messagesEl.scrollTop = messagesEl.scrollHeight;
   }
 
   function scheduleRender() {
