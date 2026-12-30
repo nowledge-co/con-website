@@ -1,6 +1,14 @@
 // Con landing — Tasklayer-inspired composition with OS-detecting install card, pilot center, providers strip.
 
 const REPO = 'nowledge-co/con-terminal';
+const LAB_PROJECTS = [
+  { name: 'Nowledge Mem', url: 'https://mem.nowledge.co/', icon: 'nowledge-mem.webp',
+    detail: 'Shared memory for Claude Code, Codex and other AI tools.' },
+  { name: 'Ducter', url: 'https://ducter.ai/', icon: 'ducter.webp',
+    detail: 'Open-source agent workspace for your own machines.' },
+  { name: 'HawDB', url: 'https://hawdb.ai/', icon: 'hawdb.svg',
+    detail: 'Open-source embedded database for graphs, SQL and vectors.' },
+];
 const PROVIDER_ICON_BASE = '/assets/provider-icons';
 const INSTALL_CMDS = {
   macOS:   'curl -fsSL https://nowled.ge/con-sh | sh',
@@ -245,7 +253,7 @@ const Page = ({ tweaks }) => {
               <a href="/docs/">Docs</a>
               <a href="/news/mandara/">con on Mandara</a>
               <a href="/changelog/">Changelog</a>
-              <a href={`https://github.com/${REPO}/issues`} target="_blank" rel="noreferrer">Roadmap</a>
+              <a href={`https://github.com/${REPO}/issues/665`} target="_blank" rel="noreferrer">Roadmap</a>
             </div>
             <div className="foot-col">
               <div className="foot-col-label">Source</div>
@@ -256,14 +264,29 @@ const Page = ({ tweaks }) => {
               <a href={`https://github.com/${REPO}/blob/main/LICENSE`} target="_blank" rel="noreferrer">License</a>
             </div>
             <div className="foot-col">
-              <div className="foot-col-label">Nowledge Labs</div>
-              <a href="https://nowledge-labs.ai" target="_blank" rel="noreferrer">Homepage</a>
+              <div className="foot-col-label">Company</div>
+              <a href="https://nowledge-labs.ai" target="_blank" rel="noreferrer">Nowledge Labs</a>
               <a href="https://nowledge-labs.ai/blog" target="_blank" rel="noreferrer">Blog</a>
-              <a href="https://mem.nowledge.co/" target="_blank" rel="noreferrer" className="foot-link-strong">Nowledge Mem</a>
               <a href="https://x.com/nowledgelabs" target="_blank" rel="noreferrer">X / Twitter</a>
             </div>
           </div>
         </div>
+        <nav id="projects" className="lab-projects" aria-labelledby="lab-projects-title">
+          <h2 id="lab-projects-title" className="foot-col-label">More from Nowledge Labs</h2>
+          {LAB_PROJECTS.map(({ name, url, icon, detail }) => (
+            <a key={name} href={url} target="_blank" rel="noopener noreferrer">
+              <img src={`/assets/${icon}`} alt="" width="40" height="40" loading="lazy" />
+              <span>
+                <strong>{name}
+                  <svg aria-hidden="true" width="13" height="13" viewBox="0 0 16 16" fill="none">
+                    <path d="M4 12 12 4M4.75 4H12v7.25" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </strong>
+                {detail}
+              </span>
+            </a>
+          ))}
+        </nav>
         <div className="foot-legal">
           <a className="foot-maker" href="https://nowledge-labs.ai" target="_blank" rel="noreferrer">
             <img src="/assets/nowledge-labs-icon.png" alt="" className="foot-maker-icon" />

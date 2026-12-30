@@ -137,6 +137,10 @@ const STATIC_ENTRIES = [
   'styles.css',
 ];
 const STATIC_ASSETS = [
+  'nowledge-mem.webp',
+  'ducter.webp',
+  'hawdb.svg',
+  'hawdb-license.txt',
   'mandara.png',
   'mandara-license.txt',
   'bg-with-coon.png',
