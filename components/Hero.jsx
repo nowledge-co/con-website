@@ -5,9 +5,9 @@ const LAB_PROJECTS = [
   { name: 'Nowledge Mem', url: 'https://mem.nowledge.co/', icon: 'nowledge-mem.webp',
     detail: 'Shared memory for Claude Code, Codex and other AI tools.' },
   { name: 'Ducter', url: 'https://ducter.ai/', icon: 'ducter.webp',
-    detail: 'Open-source agent workspace for your own machines.' },
+    detail: 'An open-source personal AI agent and workspace for builders.' },
   { name: 'HawDB', url: 'https://hawdb.ai/', icon: 'hawdb.svg',
-    detail: 'Open-source embedded database for graphs, SQL and vectors.' },
+    detail: 'An open-source context layer database for AI agents and robots.' },
 ];
 const PROVIDER_ICON_BASE = '/assets/provider-icons';
 const INSTALL_CMDS = {
