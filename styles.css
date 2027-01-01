@@ -314,6 +314,19 @@ body {
   letter-spacing: 0;
   text-align: right;
 }
+.mac-chip { display: inline-flex; align-items: center; gap: 6px; }
+.mac-chip select {
+  color-scheme: dark;
+  font: 500 13px 'Geist', sans-serif;
+  color: #fff8f0;
+  background: #ffffff12;
+  border: 0;
+  border-radius: 8px;
+  padding: 5px 6px;
+  cursor: pointer;
+}
+.mac-chip select:hover { background: #ffffff20; }
+.mac-chip select:focus-visible { outline: 2px solid #ffc798; outline-offset: 2px; }
 .install-card-head .label {
   font-family: 'Geist', sans-serif;
   font-size: 12px;

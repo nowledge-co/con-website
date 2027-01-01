@@ -1,3 +1,4 @@
+import { macChip, macDownloads } from './components/mac-download.mjs';
 // Con landing — Tasklayer-inspired composition with OS-detecting install card, pilot center, providers strip.
 
 const REPO = 'nowledge-co/con-terminal';
@@ -79,6 +80,7 @@ const Page = ({ tweaks }) => {
         }
         if (relRes.status === 'fulfilled' && relRes.value.ok) {
           const d = await relRes.value.json();
+          next.mac = macDownloads(d);
           if (d.tag_name) next.version = d.tag_name.startsWith('v') ? d.tag_name : `v${d.tag_name}`;
         }
         if (!cancelled && (next.stars || next.version)) {
@@ -144,7 +146,7 @@ const Page = ({ tweaks }) => {
             </p>
           </div>
 
-          <InstallCard osTab={osTab} setOsTab={setOsTab} />
+          <InstallCard mac={repoMeta.mac} osTab={osTab} setOsTab={setOsTab} />
         </div>
 
         {/* vertical breathing room — the raccoon lives in the background image */}
@@ -306,7 +308,14 @@ const Page = ({ tweaks }) => {
 };
 
 // ---------- Install card ----------
-const InstallCard = ({ osTab, setOsTab }) => {
+const InstallCard = ({ mac, osTab, setOsTab }) => {
+  const [detectedChip, setDetectedChip] = React.useState(null);
+  const [choice, setChoice] = React.useState(null);
+  const chip = choice || detectedChip || 'arm64';
+  const direct = osTab === 'macOS' && mac;
+  React.useEffect(() => {
+    if (direct) macChip(navigator.userAgentData).then(setDetectedChip);
+  }, [direct]);
   const [feedback, setFeedback] = React.useState('');
   const copyAttempt = React.useRef(0);
   React.useEffect(() => {
@@ -358,7 +367,15 @@ const InstallCard = ({ osTab, setOsTab }) => {
     <div className="install-card">
       <div className="install-card-head">
         <span className="label">Install</span>
-        <span className="install-head-right">{status.note}</span>
+        {direct ? (
+          <label className="install-head-right mac-chip">
+            Chip
+            <select value={chip} onChange={e => setChoice(e.target.value)} aria-label="Mac chip">
+              <option value="arm64">Apple Silicon</option>
+              <option value="x86_64">Intel</option>
+            </select>
+          </label>
+        ) : <span className="install-head-right">{status.note}</span>}
       </div>
       <div className="os-tabs" role="tablist" aria-label="Operating system">
         {['macOS', 'Windows', 'Linux'].map((os) => {
@@ -397,11 +414,13 @@ const InstallCard = ({ osTab, setOsTab }) => {
       </div>
       {feedback && feedback !== 'Copied' && <span role="status" className="install-beta-note">{feedback}</span>}
       <div className="install-cta-row">
-        <a className="cta-primary" href={`https://github.com/${REPO}/releases/latest`} target="_blank" rel="noreferrer">
+        <a className="cta-primary" href={direct ? mac[chip] : `https://github.com/${REPO}/releases/latest`}
+          target={direct ? undefined : '_blank'} rel="noreferrer"
+          aria-label={direct ? `Download macOS DMG for ${chip === 'arm64' ? 'Apple Silicon' : 'Intel'}` : undefined}>
           <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
             <path d="M12 3v12m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>
           </svg>
-          Download for {osTab}
+          {direct ? 'Download DMG' : osTab === 'macOS' ? 'View releases' : `Download for ${osTab}`}
         </a>
         <a className="cta-secondary" href="#terminal">Try the demo <span aria-hidden="true">↓</span></a>
       </div>
