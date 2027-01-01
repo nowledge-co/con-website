@@ -4855,3 +4855,8 @@ footer.site-foot {
   .dispatch-copy {font-size:16px;margin:30px auto 48px}
   .dispatch h1 {font-size:clamp(35px,9vw,48px)}
 }
+
+.release-intro { width:min(92%,840px); margin:auto; text-align:center }
+.release-intro h1 em { display:inline; color:#ffc797 }
+.release-intro video { display:block; width:100%; height:auto; border-radius:clamp(18px,3vw,32px); margin:36px auto 0; background:#151519 }
+.nav a.brand-version:hover { background:#ffffff19; color:#ffcc99 }
