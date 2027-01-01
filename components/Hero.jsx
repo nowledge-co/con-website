@@ -61,7 +61,7 @@ const Page = ({ tweaks }) => {
   const [osTab, setOsTab] = React.useState(detected);
   const [repoMeta, setRepoMeta] = React.useState({ stars: null, version: null });
   const [contributors, setContributors] = React.useState([]);
-  const versionLabel = repoMeta.version || 'Beta';
+  const versionLabel = repoMeta.version || 'v1.0.0';
 
   React.useEffect(() => {
     let cancelled = false;
@@ -112,7 +112,7 @@ const Page = ({ tweaks }) => {
         <div className="brand">
           <img src="/assets/icon_con_192.png?v=20261012" alt="con" className="brand-icon" width="24" height="24" />
           <span className="brand-name">con</span>
-          <span className="brand-version" data-live={repoMeta.version ? 'true' : 'false'}>{versionLabel}</span>
+          <a href="/news/1-0/" title="Read the con 1.0 announcement" className="brand-version" data-live={repoMeta.version ? 'true' : 'false'}>{versionLabel}</a>
         </div>
         <nav className="nav-links" aria-label="Main">
           <a className="nav-link-btn" href="/docs/">Docs</a>
@@ -251,6 +251,7 @@ const Page = ({ tweaks }) => {
               <a href={`https://github.com/${REPO}/releases/latest`} target="_blank" rel="noreferrer">Download</a>
               <a href="/docs/mobile-access/">Mobile access</a>
               <a href="/docs/">Docs</a>
+              <a href="/news/1-0/">Introducing con 1.0</a>
               <a href="/news/mandara/">con on Mandara</a>
               <a href="/changelog/">Changelog</a>
               <a href={`https://github.com/${REPO}/issues/665`} target="_blank" rel="noreferrer">Roadmap</a>

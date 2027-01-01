@@ -1491,11 +1491,13 @@ async function main() {
   await prepareOutputDirectory();
   await buildLandingBundle();
 
-  const newsPage = outputPathForUrl('/news/mandara/');
-  const template = await fs.readFile(newsPage, 'utf8');
-  const story = await fs.readFile(path.join(ROOT, 'news/mandara.md'), 'utf8');
-  const body = story.split('\n---\n')[1];
-  await writeFileEnsured(newsPage, template.replace('<!-- article -->', () => marked.parse(body)));
+  for (const slug of ['mandara', '1-0']) {
+    const newsPage = outputPathForUrl(`/news/${slug}/`);
+    const template = await fs.readFile(newsPage, 'utf8');
+    const story = await fs.readFile(path.join(ROOT, `news/${slug}.md`), 'utf8');
+    const body = story.split('\n---\n')[1];
+    await writeFileEnsured(newsPage, template.replace('<!-- article -->', () => marked.parse(body)));
+  }
   await writeFileEnsured(
     path.join(OUT_DIR, 'assets', 'docs-manifest.json'),
     `${JSON.stringify(DOC_MANIFEST, null, 2)}\n`,
@@ -1541,7 +1543,7 @@ async function main() {
     `${JSON.stringify(buildSearchIndex(pages), null, 2)}\n`,
   );
 
-  const sitemapUrls = ['/', '/news/mandara/', ...pages.map((page) => pageUrlForDoc(page.repoPath))];
+  const sitemapUrls = ['/', '/news/1-0/', '/news/mandara/', ...pages.map((page) => pageUrlForDoc(page.repoPath))];
   await writeFileEnsured(path.join(OUT_DIR, 'sitemap.xml'), renderSitemap([...new Set(sitemapUrls)]));
   await writeFileEnsured(path.join(OUT_DIR, 'robots.txt'), renderRobotsTxt());
 
